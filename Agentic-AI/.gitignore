@@ -15,3 +15,6 @@ docs/**/*.toc
 docs/**/*.fls
 docs/**/*.fdb_latexmk
 docs/**/*.synctex.gz
+
+# cached embeddings (rebuilt automatically)
+.cache/

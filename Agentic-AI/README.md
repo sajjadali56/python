@@ -6,7 +6,7 @@ Each project is a self-contained module: a graph, a view, and notes on how it wo
 | Module | Status | What it shows |
 | --- | --- | --- |
 | News Briefing | live | Multi-source RSS graph, conditional routing, human-in-the-loop `interrupt`, SQLite de-duplication |
-| Ask the Archive | beta | RAG retrieval without an LLM: chunking, hand-written BM25 vs LSA (TF-IDF + SVD) behind one retriever interface, side-by-side comparison, citations |
+| Ask the Archive | beta | RAG retrieval lab: BM25, LSA, BERT and Sentence-BERT on the same archive, a tab and info card per model, a "which model found what" matrix, stemmer comparison, citations |
 | LLM Lab | planned | Local models with Ollama, then hosted models |
 
 ## Run

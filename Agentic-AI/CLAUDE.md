@@ -11,7 +11,7 @@ pipenv run streamlit run app.py         # the hub UI
 pipenv run python -m news_briefing.graph   # news graph in the terminal
 pipenv run python tests/smoke_test.py   # render every registered page headlessly
 pipenv run python tests/test_archive_search.py   # retrieval unit tests + page query test
-pipenv run python -m archive_search "query" --method both   # bm25 | lsa | both
+pipenv run python -m archive_search "query" -m bm25 sbert   # any of bm25 lsa bert sbert
 cd docs/learning && latexmk -pdf handbook.tex && latexmk -c   # rebuild handbook (MiKTeX)
 ```
 
@@ -23,7 +23,7 @@ cd docs/learning && latexmk -pdf handbook.tex && latexmk -c   # rebuild handbook
 - `ui/components.py`: HTML building blocks (`hero`, `stat_tiles`, `module_card`, `article_grid`, `steps`, `callout`, `graph_diagram`, ...).
 - `views/`: one script per page. `views/_template.py` is the starter for new modules.
 - `news_briefing/`: LangGraph package (state, nodes, routers, builder, RSS parser, SQLite storage). No Streamlit imports here.
-- `archive_search/`: RAG retrieval, no LLM; reads `news.db`. Shared front half (documents -> chunking -> text), then retrievers behind the `Retriever` protocol in `retriever.py`: `bm25.py` (hand-written, sparse) and `lsa.py` (TF-IDF + TruncatedSVD, dense). New retrievers (e.g. BERT) implement `.search(query, top_k, one_per_document) -> list[Hit]` and plug into the page and CLI.
+- `archive_search/`: RAG retrieval lab, no LLM; reads `news.db`. Shared front half (documents -> chunking), `text.py` (tokenizer + NLTK stemmers, for word-based models only), retrievers behind the `Retriever` protocol in `retriever.py`: `bm25.py` (sparse), `lsa.py` (TF-IDF + SVD), `embeddings.py` (BERT / Sentence-BERT via sentence-transformers, vectors cached in `.cache/embeddings/`). `catalog.py` lists every retriever (info-card text, `uses` settings, `build`, default `min_score`); the page and CLI are generated from it, so a new model = one `RetrieverSpec`.
 - `agent/`, `basics/`: early LangChain / Ollama experiments.
 - `docs/learning/handbook.tex`: LaTeX learning notes for every component; `handbook.pdf` is the built copy.
 
@@ -38,3 +38,5 @@ cd docs/learning && latexmk -pdf handbook.tex && latexmk -c   # rebuild handbook
 - Code inside `interrupt()` nodes re-runs on resume, so keep side effects after the interrupt or in another node.
 - When adding or changing a component, update `docs/learning/handbook.tex` and rebuild the PDF.
 - Never read or print `.env` (API keys).
+- Dense-model thresholds are model-specific (`RetrieverSpec.min_score`); never share one cosine threshold across models.
+- Before stating a model-behaviour claim in docs or UI text, measure it on the archive.

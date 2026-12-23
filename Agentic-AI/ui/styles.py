@@ -121,19 +121,57 @@ section[data-testid="stSidebar"] .stRadio label p {{ color: #e9eaee !important; 
 .stat .hint {{ font-size: 12px; color: var(--muted); margin-top: 2px; }}
 
 /* ---------- Module cards (home) ---------- */
-.module-card {{
+div[class*="st-key-modcard-"] {{
   background: var(--card); border: 1px solid var(--line); border-radius: 20px;
-  padding: 22px; box-shadow: var(--shadow); min-height: 210px;
+  padding: 22px 22px 18px; box-shadow: var(--shadow); min-height: 330px; gap: .55rem;
   transition: transform .18s ease, box-shadow .18s ease;
 }}
-.module-card:hover {{ transform: translateY(-2px); box-shadow: var(--shadow-hover); }}
-.module-card .icon {{
+div[class*="st-key-modcard-"]:hover {{ transform: translateY(-3px); box-shadow: var(--shadow-hover); }}
+div[class*="st-key-modcard-"] > div:last-child {{ margin-top: auto; }}   /* button sticks to the bottom */
+.modcard-top {{ display:flex; justify-content:space-between; align-items:flex-start; }}
+.modcard-top .icon {{
   width:46px; height:46px; border-radius:14px; display:grid; place-items:center; font-size:24px;
-  background: var(--ember-soft); margin-bottom: 14px;
+  background: var(--ember-soft);
 }}
-.module-card h3 {{ font: 700 22px var(--display) !important; margin: 8px 0 6px; padding:0; }}
-.module-card p {{ color: var(--muted); font-size: 14px; line-height:1.5; margin:0 0 12px; }}
-.module-card .tags {{ display:flex; flex-wrap:wrap; gap:6px; }}
+div[class*="st-key-modcard-"] [data-testid="stPageLink"] a {{ padding: 0; background: transparent !important; }}
+div[class*="st-key-modcard-"] [data-testid="stPageLink"] p {{
+  font: 700 23px var(--display) !important; color: var(--ink) !important; transition: color .15s ease;
+}}
+div[class*="st-key-modcard-"] [data-testid="stPageLink"] a:hover p {{ color: var(--ember) !important; }}
+.modcard-summary {{ color: var(--muted); font-size: 14px; line-height:1.5; margin:0 0 4px; }}
+div[class*="st-key-modcard-"] .tags {{ display:flex; flex-wrap:wrap; gap:6px; }}
+
+/* ---------- Model cards & found-by matrix ---------- */
+.model-grid {{ display:grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }}
+.model-card {{
+  background: var(--card); border: 1px solid var(--line); border-top: 4px solid var(--ember);
+  border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow); margin-bottom: 12px;
+}}
+.model-card.planned {{ border-top-color: var(--violet); }}
+.model-card.beta {{ border-top-color: var(--amber); }}
+.model-card.live {{ border-top-color: var(--teal); }}
+.model-card .mc-head {{ display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }}
+.model-card h4 {{ font: 700 20px var(--display); margin:0; padding:0; color: var(--ink); }}
+.model-card p {{ color: #4a505d; font-size: 13.5px; line-height: 1.5; margin: 10px 0; }}
+.model-card .mc-row {{ font-size: 13px; color: var(--ink-2); margin: 3px 0; display:flex; gap:8px; }}
+.model-card .mc-row b {{ color: var(--teal); min-width: 10px; }}
+.model-card .mc-row.minus b {{ color: #c0392b; }}
+.model-card .mc-foot {{ font: 11.5px var(--mono); color: var(--muted); margin-top: 10px; }}
+.matrix-wrap {{ overflow-x:auto; background: var(--card); border:1px solid var(--line); border-radius: var(--radius);
+  box-shadow: var(--shadow); }}
+table.matrix {{ width:100%; border-collapse: collapse; font-size: 13.5px; }}
+table.matrix th {{ text-align:center; font: 700 11px var(--body); letter-spacing:.08em; text-transform:uppercase;
+  color: var(--muted); padding: 12px 10px; border-bottom: 1px solid var(--line); background: #fbfaf7; }}
+table.matrix th:first-child {{ text-align:left; padding-left: 16px; }}
+table.matrix td {{ padding: 10px; border-bottom: 1px solid #f0ede6; text-align:center; }}
+table.matrix tr:last-child td {{ border-bottom: 0; }}
+table.matrix td.title {{ text-align:left; padding-left: 16px; }}
+table.matrix td.title a {{ color: var(--ink); font-weight: 600; text-decoration:none; }}
+table.matrix td.title a:hover {{ color: var(--ember); }}
+table.matrix td.title span {{ display:block; color: var(--muted); font-size: 12px; margin-top: 2px; }}
+table.matrix td.hit {{ font: 700 13px var(--mono); color: var(--teal); background: var(--teal-soft); }}
+table.matrix td.miss {{ color: #c9c4b8; }}
+table.matrix td.count {{ font: 600 12.5px var(--mono); color: var(--ink-2); }}
 
 /* ---------- Article grid ---------- */
 .article-grid {{ display:grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }}

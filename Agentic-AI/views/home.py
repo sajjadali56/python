@@ -9,10 +9,10 @@ hero(
     eyebrow="Agentic AI · learning portfolio",
     title="Build agents you can see thinking.",
     subtitle=(
-        "A growing collection of LangGraph experiments with a clean Streamlit front end. "
-        "Each project is a self-contained module: a graph, a view, and notes on how it works."
+        "A growing collection of LangGraph and RAG experiments with a clean Streamlit front end. "
+        "Each project is a self-contained module: the logic, a view, and notes on how it works."
     ),
-    chips=("LangGraph", "Streamlit", "Ollama next", "Human-in-the-loop"),
+    chips=("LangGraph", "RAG", "Streamlit", "Human-in-the-loop", "Ollama next"),
 )
 
 live = sum(m.status == "live" for m in MODULES)
@@ -25,9 +25,8 @@ stat_tiles(
     ]
 )
 
-section_title("Projects", "Click a card's button to open it")
-columns = st.columns(3)
+section_title("Projects", "Click a title or the button to open a project")
+columns = st.columns(3, gap="medium")
 for index, module in enumerate(MODULES):
     with columns[index % 3]:
         module_card(module)
-        st.page_link(module.script, label=f"Open {module.title}", icon=":material/arrow_forward:")

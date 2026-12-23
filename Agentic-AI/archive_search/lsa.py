@@ -30,7 +30,7 @@ from sklearn.preprocessing import normalize
 
 from archive_search.chunking import Chunk
 from archive_search.retriever import Hit, finalise
-from archive_search.text import tokenize
+from archive_search.text import DEFAULT_STEMMER, Tokenizer
 
 
 class LSAIndex:
@@ -38,13 +38,17 @@ class LSAIndex:
 
     name = "LSA"
 
-    def __init__(self, chunks: list[Chunk], n_topics: int = 100, min_df: int = 2, min_score: float = 0.1):
+    def __init__(
+        self, chunks: list[Chunk], n_topics: int = 100, min_df: int = 2, min_score: float = 0.1,
+        stemmer: str = DEFAULT_STEMMER,
+    ):
+        self.tokenize = Tokenizer(stemmer)
         self.chunks = chunks
         self.min_score = min_score
 
         # 1. TF-IDF using *our* tokenizer, so BM25 and LSA see identical terms.
         self.vectorizer = TfidfVectorizer(
-            tokenizer=tokenize, lowercase=False, token_pattern=None, sublinear_tf=True, min_df=min_df
+            tokenizer=self.tokenize, lowercase=False, token_pattern=None, sublinear_tf=True, min_df=min_df
         )
         tfidf = self.vectorizer.fit_transform(chunk.text for chunk in chunks)
         self.terms = self.vectorizer.get_feature_names_out()
@@ -83,7 +87,7 @@ class LSAIndex:
 
     def unknown_terms(self, text: str) -> list[str]:
         vocabulary = self.vectorizer.vocabulary_
-        return [term for term in dict.fromkeys(tokenize(text)) if term not in vocabulary]
+        return [term for term in dict.fromkeys(self.tokenize(text)) if term not in vocabulary]
 
     # ------------------------------------------------------------ search
 
@@ -145,6 +149,6 @@ class LSAIndex:
         if sparse.nnz == 0:
             return []
         weights = self.svd.transform(sparse)[0] @ self.svd.components_
-        own = set(tokenize(query))
+        own = set(self.tokenize(query))
         order = np.argsort(-weights)
         return [(str(self.terms[i]), float(weights[i])) for i in order if self.terms[i] not in own][:n]

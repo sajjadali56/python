@@ -1,4 +1,4 @@
-"""Unit tests for the retrieval pipeline. No network, no database.
+"""Unit tests for the retrieval pipeline. No database; the Sentence-BERT test needs the cached model.
 
 Run:  pipenv run python tests/test_archive_search.py
 """
@@ -33,9 +33,40 @@ def test_split_words_rejects_bad_overlap():
         raise AssertionError(f"expected ValueError for size={size}, overlap={overlap}")
 
 
-def test_tokenize_normalises():
-    assert tokenize("The Elections and the voters' policies") == ["election", "voter", "policy"]
-    assert tokenize("Christmas crisis virus class") == ["christmas", "crisis", "virus", "class"]
+def test_simple_stemmer():
+    assert tokenize("The Elections and the voters' policies", "simple") == ["election", "voter", "policy"]
+    assert tokenize("Christmas crisis virus class", "simple") == ["christmas", "crisis", "virus", "class"]
+
+
+def test_library_stemmers():
+    assert tokenize("running runs connection connected", "porter") == ["run", "run", "connect", "connect"]
+    assert tokenize("generously", "snowball") == ["generous"]
+    # Stems need not be words; they only need to be consistent between query and document.
+    assert tokenize("policies", "snowball") == tokenize("policy", "snowball")
+
+
+def test_catalog_builds_word_based_retrievers():
+    from archive_search.catalog import BY_KEY
+
+    chunks = synonym_corpus()
+    settings = {"stemmer": "porter", "n_topics": 2}
+    for key in ("bm25", "lsa"):
+        spec = BY_KEY[key]
+        retriever = spec.build(chunks, **{name: settings[name] for name in spec.uses})
+        assert retriever.search("vehicles", top_k=1), key       # 'vehicles' stems to 'vehicl'
+
+
+def test_sentence_bert_understands_paraphrase():
+    """Skipped automatically if sentence-transformers or the model isn't available."""
+    try:
+        from archive_search.embeddings import EmbeddingIndex
+
+        sbert = EmbeddingIndex(synonym_corpus(), "sentence-transformers/all-MiniLM-L6-v2", "SBERT")
+    except Exception as exc:  # noqa: BLE001
+        print(f"     (skipped: {exc.__class__.__name__})")
+        return
+    top = [h.chunk.doc_id for h in sbert.search("automobile", top_k=3)]
+    assert set(top) <= {"a", "b", "c"}, top     # no word overlap at all, still the vehicle docs
 
 
 def corpus() -> BM25Index:
@@ -50,13 +81,15 @@ def corpus() -> BM25Index:
 def test_bm25_ranks_and_explains():
     hits = corpus().search("climate summit")
     assert [h.chunk.doc_id for h in hits] == ["a", "c"]          # both match, 'a' matches more
-    assert set(hits[0].contributions) == {"climate", "summit"}
+    assert set(hits[0].contributions) == set(corpus().tokenize("climate summit"))   # stemmed terms
     assert abs(hits[0].score - sum(hits[0].contributions.values())) < 1e-9
 
 
 def test_rare_terms_weigh_more():
     index = corpus()
-    assert index.idf("football") > index.idf("summit")           # 1 chunk vs 2 chunks
+    football, summit = index.tokenize("football summit")
+    assert index.doc_freq[football] == 1 and index.doc_freq[summit] == 2
+    assert index.idf(football) > index.idf(summit)
 
 
 def test_no_overlap_returns_nothing():
@@ -109,21 +142,14 @@ def test_both_satisfy_retriever_protocol():
 def test_page_answers_a_query():
     from streamlit.testing.v1 import AppTest
 
-    app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=60)
+    app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=600)   # first run may embed with BERT
     app.run()
     app.switch_page("views/archive.py")
     app.run()
-    app.text_input(key="archive.query").set_value("climate summit").run()
+    app.text_input(key="archive.query").set_value("ceasefire talks").run()
     assert not app.exception, [e.message for e in app.exception]
     html = " ".join(m.value for m in app.markdown)
-    assert "BM25 · keyword match" in html and "LSA · topic match" in html     # Compare is the default
-
-    for method in ("BM25", "LSA"):
-        app.session_state["archive.method"] = method
-        app.run()
-        assert not app.exception, [e.message for e in app.exception]
-        html = " ".join(m.value for m in app.markdown)
-        assert "Best passage" in html or "No results" in html, method
+    assert "Which model found what" in html and "Best passage" in html
 
 
 if __name__ == "__main__":

@@ -47,12 +47,12 @@ MODULES: list[Module] = [
         icon=":material/manage_search:",
         script="views/archive.py",
         summary=(
-            "The retrieval half of RAG, built from scratch: chunk the news archive, rank "
-            "passages with a hand-written BM25 index, and cite every answer. No AI model needed."
+            "The retrieval half of RAG: four retrievers on the same news archive, from a "
+            "hand-written BM25 to LSA, BERT and Sentence-BERT, compared side by side with citations."
         ),
         section="Projects",
         status="beta",
-        tags=("RAG", "Chunking", "BM25", "Citations"),
+        tags=("RAG", "BM25", "LSA", "BERT", "Embeddings"),
     ),
     Module(
         key="llm-lab",

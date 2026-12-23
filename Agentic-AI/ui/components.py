@@ -75,13 +75,22 @@ def pill(text: str, kind: str = "") -> str:
 # ---------------------------------------------------------------- home
 
 def module_card(module: Module) -> None:
-    tags = "".join(pill(t, "tag") for t in module.tags)
-    _render(
-        f'<div class="module-card"><div class="icon">{esc(module.emoji)}</div>'
-        f"{pill(module.status, module.status)}"
-        f"<h3>{esc(module.title)}</h3><p>{esc(module.summary)}</p>"
-        f'<div class="tags">{tags}</div></div>'
-    )
+    """A real Streamlit container (not just HTML) so the title and button can navigate.
+
+    The container key becomes the CSS class ``st-key-modcard-<key>``, which
+    styles.py uses to turn it into a card.
+    """
+    with st.container(key=f"modcard-{module.key}"):
+        _render(
+            f'<div class="modcard-top"><div class="icon">{esc(module.emoji)}</div>'
+            f"{pill(module.status, module.status)}</div>"
+        )
+        st.page_link(module.script, label=module.title)          # the title itself is the link
+        tags = "".join(pill(t, "tag") for t in module.tags)
+        _render(f'<p class="modcard-summary">{esc(module.summary)}</p><div class="tags">{tags}</div>')
+        if st.button("Open project", key=f"open-{module.key}", type="primary",
+                     icon=":material/arrow_forward:", width="stretch"):
+            st.switch_page(module.script)
 
 
 # ---------------------------------------------------------------- news
@@ -139,6 +148,41 @@ def search_results(hits: Iterable[dict]) -> None:
             "</article>"
         )
     _render(f'<div class="result-list">{"".join(cards)}</div>')
+
+
+def model_card(name: str, family: str, kind: str, description: str, strength: str,
+               weakness: str, footprint: str, stats: str = "") -> None:
+    """Short explainer card for one retrieval model."""
+    _render(
+        f'<div class="model-card {esc(kind) or "ember"}">'
+        f'<div class="mc-head"><h4>{esc(name)}</h4>{pill(family, kind)}</div>'
+        f"<p>{esc(description)}</p>"
+        f'<div class="mc-row"><b>+</b>{esc(strength)}</div>'
+        f'<div class="mc-row minus"><b>−</b>{esc(weakness)}</div>'
+        f'<div class="mc-foot">{esc(footprint)}{" · " + esc(stats) if stats else ""}</div>'
+        "</div>"
+    )
+
+
+def found_matrix(rows: list[dict], models: list[tuple[str, str]]) -> None:
+    """Which model found which article. rows: {title, source, link, ranks: {model_key: rank|None}}.
+    models: [(key, display name)]."""
+    head = "".join(f"<th>{esc(name)}</th>" for _, name in models)
+    body = []
+    for row in rows:
+        cells = "".join(
+            f'<td class="hit">#{row["ranks"][key]}</td>' if row["ranks"].get(key) else '<td class="miss">·</td>'
+            for key, _ in models
+        )
+        found = sum(1 for key, _ in models if row["ranks"].get(key))
+        body.append(
+            f'<tr><td class="title"><a href="{esc(row["link"])}" target="_blank" rel="noopener">{esc(row["title"])}</a>'
+            f'<span>{esc(row["source"])}</span></td>{cells}<td class="count">{found}/{len(models)}</td></tr>'
+        )
+    _render(
+        f'<div class="matrix-wrap"><table class="matrix"><thead><tr><th>Article</th>{head}<th>Found by</th></tr>'
+        f'</thead><tbody>{"".join(body)}</tbody></table></div>'
+    )
 
 
 def column_heading(text: str) -> None:

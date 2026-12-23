@@ -19,7 +19,7 @@ from collections import Counter
 
 from archive_search.chunking import Chunk
 from archive_search.retriever import Hit, finalise
-from archive_search.text import tokenize
+from archive_search.text import DEFAULT_STEMMER, Tokenizer
 
 
 class BM25Index:
@@ -27,11 +27,12 @@ class BM25Index:
 
     name = "BM25"
 
-    def __init__(self, chunks: list[Chunk], k1: float = 1.5, b: float = 0.75):
+    def __init__(self, chunks: list[Chunk], k1: float = 1.5, b: float = 0.75, stemmer: str = DEFAULT_STEMMER):
+        self.tokenize = Tokenizer(stemmer)
         self.chunks = chunks
         self.k1 = k1
         self.b = b
-        self.term_freqs: list[Counter] = [Counter(tokenize(chunk.text)) for chunk in chunks]
+        self.term_freqs: list[Counter] = [Counter(self.tokenize(chunk.text)) for chunk in chunks]
         self.lengths = [sum(tf.values()) for tf in self.term_freqs]
         self.avg_length = (sum(self.lengths) / len(self.lengths)) if self.lengths else 0.0
 
@@ -62,7 +63,7 @@ class BM25Index:
         return self.idf(term) * tf * (self.k1 + 1) / (tf + self.k1 * length_norm)
 
     def search(self, query: str, top_k: int = 5, one_per_document: bool = True) -> list[Hit]:
-        terms = list(dict.fromkeys(tokenize(query)))      # unique, order kept
+        terms = list(dict.fromkeys(self.tokenize(query)))      # unique, order kept
         candidates = {p for term in terms for p in self.postings.get(term, [])}
 
         hits = []

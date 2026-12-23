@@ -17,6 +17,8 @@ requests = "*"
 streamlit = "*"
 pandas = "*"
 scikit-learn = "*"
+nltk = "*"
+sentence-transformers = "*"
 
 [dev-packages]
 

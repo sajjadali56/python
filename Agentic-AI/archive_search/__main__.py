@@ -1,53 +1,48 @@
-"""Search the news archive from the terminal.
+"""Search the news archive from the terminal with any of the catalog's retrievers.
 
-    pipenv run python -m archive_search "climate summit"              # both methods
-    pipenv run python -m archive_search "climate summit" --method lsa
+    pipenv run python -m archive_search "ceasefire talks"                 # all four
+    pipenv run python -m archive_search "ceasefire talks" -m bm25 sbert   # pick some
+    pipenv run python -m archive_search "election" -m lsa --topics 20 --stemmer porter
 """
 
 import argparse
 import io
 import sys
 
-from archive_search.bm25 import BM25Index
+from archive_search.catalog import BY_KEY, RETRIEVERS
 from archive_search.chunking import chunk_documents
 from archive_search.documents import load_news_documents
-from archive_search.lsa import LSAIndex
-from archive_search.retriever import Retriever
+from archive_search.text import DEFAULT_STEMMER, STEMMERS
 from news_briefing.nodes import DATABASE_PATH
-
-
-def show(retriever: Retriever, query: str, top_k: int) -> None:
-    print(f"\n=== {retriever.name} ===")
-    hits = retriever.search(query, top_k=top_k)
-    if not hits:
-        print("No results.")
-    for number, hit in enumerate(hits, start=1):
-        meta = hit.chunk.metadata
-        why = ", ".join(f"{k}={v:.2f}" for k, v in hit.contributions.items())
-        print(f"[{number}] {hit.score:.3f}  {meta['source']}: {meta['title']}")
-        print(f"     why: {why}")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Search the news archive.")
     parser.add_argument("query", nargs="*")
-    parser.add_argument("--method", choices=["bm25", "lsa", "both"], default="both")
+    parser.add_argument("-m", "--models", nargs="+", choices=list(BY_KEY), default=list(BY_KEY))
     parser.add_argument("-k", "--top-k", type=int, default=5)
     parser.add_argument("--topics", type=int, default=100, help="LSA dimensions")
+    parser.add_argument("--stemmer", choices=list(STEMMERS), default=DEFAULT_STEMMER)
     args = parser.parse_args()
     query = " ".join(args.query) or input("Query: ")
+    settings = {"stemmer": args.stemmer, "n_topics": args.topics}
 
     documents = load_news_documents(DATABASE_PATH)
     chunks = chunk_documents(documents)
     print(f"{len(documents)} documents · {len(chunks)} chunks")
 
-    if args.method in ("bm25", "both"):
-        show(BM25Index(chunks), query, args.top_k)
-    if args.method in ("lsa", "both"):
-        lsa = LSAIndex(chunks, n_topics=args.topics)
-        show(lsa, query, args.top_k)
-        related = ", ".join(term for term, _ in lsa.related_terms(query, 10))
-        print(f"\nLSA reads the query as related to: {related}")
+    for spec in (s for s in RETRIEVERS if s.key in args.models):
+        retriever = spec.build(chunks, **{name: settings[name] for name in spec.uses})
+        print(f"\n=== {spec.name}  ({spec.family}) ===")
+        threshold = {} if spec.min_score is None else {"min_score": spec.min_score}   # same defaults as the page
+        hits = retriever.search(query, top_k=args.top_k, **threshold)
+        if not hits:
+            print("No results.")
+        for number, hit in enumerate(hits, start=1):
+            meta = hit.chunk.metadata
+            print(f"[{number}] {hit.score:.3f}  {meta['source']}: {meta['title']}")
+            if hit.contributions:
+                print("     why: " + ", ".join(f"{k}={v:.2f}" for k, v in hit.contributions.items()))
 
 
 if __name__ == "__main__":
